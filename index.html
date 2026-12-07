@@ -4,6 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- The site provides its own light and dark themes, so browsers shouldn't auto-darken it -->
+    <meta name="color-scheme" content="light dark">
     <title>Alex Brooks</title>
 
     <meta name="description"
@@ -98,6 +100,8 @@
                     #cce7ff 50%,
                     #b3daff 100%);
             background-size: 100% 4px, 100% 100%;
+            /* Solid fallback under the gradient, for browser UI tinting (e.g. iOS Safari's toolbars) */
+            background-color: #cce7ff;
             color: #333;
         }
 
@@ -114,7 +118,17 @@
                     #253040 50%,
                     #2d3a4a 100%);
             background-size: 100% 4px, 100% 100%;
+            /* Solid fallback under the gradient, for browser UI tinting (e.g. iOS Safari's toolbars) */
+            background-color: #253040;
             color: #e0e0e0;
+        }
+
+        /* Marks the site as having its own dark mode for dark-mode extensions (e.g. Noir).
+           Repeats the dark background colour above, so it has no visible effect. */
+        @media (prefers-color-scheme: dark) {
+            body.dark {
+                background-color: #253040;
+            }
         }
 
         /* Mac Menu Bar */
@@ -148,6 +162,18 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
             color: #e0e0e0;
+        }
+
+        /* Touch screens: a little room above the menu bar so mobile browser chrome doesn't clip it */
+        @media (pointer: coarse) {
+            body {
+                padding-top: 26px;
+            }
+
+            .menu-bar {
+                height: 26px;
+                padding-top: 4px;
+            }
         }
 
         .menu-item {
@@ -1004,6 +1030,8 @@
 
         function setTheme(theme) {
             document.body.className = theme;
+            // Tell the browser which theme is showing, so it doesn't apply its own darkening
+            document.documentElement.style.colorScheme = theme;
             localStorage.setItem('theme', theme);
         }
 
