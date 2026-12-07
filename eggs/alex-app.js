@@ -185,6 +185,22 @@
             -webkit-touch-callout: none;
         }
 
+        .game-window.is-hidden {
+            visibility: hidden;
+        }
+
+        /* Minimise and zoom do nothing, as on the About panel */
+        .game-window .control-btn.is-disabled {
+            background: rgba(0, 0, 0, 0.12);
+            border-color: rgba(0, 0, 0, 0.15);
+            pointer-events: none;
+        }
+
+        .dark .game-window .control-btn.is-disabled {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
         @media (pointer: coarse) {
             .game-window {
                 --gw-top: 26px;
@@ -223,10 +239,6 @@
             image-rendering: crisp-edges;
             image-rendering: pixelated;
             will-change: transform;
-        }
-
-        .game-window.is-hidden {
-            visibility: hidden;
         }
 
         .game-hud {
@@ -726,7 +738,7 @@
 
         const field = el.querySelector('.game-field');
         const g = game = {
-            el, field, win: el, opening: true,
+            win: el, field, opening: true,
             paddle: el.querySelector('.game-paddle'),
             ball: el.querySelector('.game-ball'),
             hint: el.querySelector('.game-hint'),
@@ -948,10 +960,12 @@
             else if (g.bx > g.W - r) { g.bx = g.W - r; g.vx = -Math.abs(g.vx); }
             if (g.by < r) { g.by = r; g.vy = Math.abs(g.vy); }
 
-            // Where the ball lands on the paddle sets its angle, up to 60° either way
+            // Where the ball lands on the paddle sets its angle, up to 60° either way, plus a
+            // nudge of up to 3° so a dead-centre hit can't bounce straight up and down forever
             if (g.vy > 0 && g.by + r >= g.py && g.by - r <= g.py + 12 &&
                 g.bx >= g.px - r && g.bx <= g.px + g.pw + r) {
-                const a = clamp((g.bx - g.px - g.pw / 2) / (g.pw / 2), -1, 1) * Math.PI / 3;
+                const a = clamp((g.bx - g.px - g.pw / 2) / (g.pw / 2), -1, 1) * Math.PI / 3 +
+                    (Math.random() - 0.5) * 0.1;
                 const s = g.base * g.mult;
                 g.vx = s * Math.sin(a);
                 g.vy = -s * Math.cos(a);
@@ -1020,7 +1034,6 @@
         const lines = won
             ? ['Digital detox complete.', 'No LinkedIn, no Threads, no Instagram. Just Alex. ' + score + best]
             : ['Game over.', score + ' The links live to fight another day.' + best];
-        const faceIcon = faceURL(64);
         if (won) {
             g.ball.hidden = true;
             const b = g.lastHit;
@@ -1029,7 +1042,7 @@
         setTimeout(() => {
             if (game !== g) return;
             window.macAlert(lines, null, {
-                icon: faceIcon,
+                icon: faceURL(64),
                 within: g.win.getBoundingClientRect(),
                 onClose: () => quitGame()
             });
@@ -1095,32 +1108,39 @@
         cancelAnimationFrame(game.raf);
         document.removeEventListener('pointermove', game.onMove);
         listen(false);
-        game.el.remove();
+        game.win.remove();
         game = null;
         root.classList.remove('game-on');
     }
 
     // Keys go to the game first, unless a menu, alert or the About panel is open
     function onKey(e) {
-        if (!game || blocked()) return;
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-            if (e.target.closest && e.target.closest('select')) return;
-            game.keys[e.key] = e.type === 'keydown';
+        if (!game) return;
+        const arrow = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
+        if (e.type === 'keyup') {
+            if (arrow) game.keys[e.key] = false;
+            return;
+        }
+        if (blocked()) return;
+        if (arrow) {
+            game.keys[e.key] = true;
             e.preventDefault();
             return;
         }
-        if (e.type !== 'keydown') return;
         if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
             quitGame('Game quit');
-        } else if ((e.key === ' ' || e.key === 'Enter') && !(e.target.closest && e.target.closest('button, select'))) {
+        } else if ((e.key === ' ' || e.key === 'Enter') && !(e.target.closest && e.target.closest('button'))) {
             e.preventDefault();
             if (game.state === 'ready') launch();
         }
     }
+
     // Phones resize the page as the toolbar shows and hides, and when turned
     const onResize = () => game && layout();
+    // Switching away mid-press would otherwise leave an arrow key held down
+    const onBlur = () => game && (game.keys = {});
 
     // Listeners are only added while a game is running, so the page does no extra work on load
     function listen(on) {
@@ -1128,5 +1148,6 @@
         window[m]('keydown', onKey, true);
         window[m]('keyup', onKey, true);
         window[m]('resize', onResize);
+        window[m]('blur', onBlur);
     }
 })();
