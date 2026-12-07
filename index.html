@@ -767,6 +767,185 @@
         .about-more p:last-child {
             margin-bottom: 0;
         }
+
+        /* ===== Easter egg: menu bar dropdowns and alerts (built by script when a menu opens) ===== */
+        .menu-title.is-open {
+            background-color: rgba(0, 122, 255, 0.8);
+            color: white;
+        }
+
+        /* Touch screens keep :hover after a tap, which would make a closed menu look open */
+        @media (hover: none) {
+
+            .light .menu-title:hover:not(.is-open),
+            .dark .menu-title:hover:not(.is-open) {
+                background-color: transparent;
+                color: inherit;
+            }
+        }
+
+        .menu-dropdown {
+            position: fixed;
+            z-index: 1001;
+            min-width: 210px;
+            max-width: calc(100vw - 16px);
+            padding: 4px;
+            border-radius: 6px;
+            font-size: 13px;
+            isolation: isolate;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .light .menu-dropdown {
+            background: #f6f6f6;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            color: #333;
+        }
+
+        .dark .menu-dropdown {
+            background: #323232;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            color: #e0e0e0;
+        }
+
+        .menu-row {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            width: 100%;
+            padding: 3px 10px 3px 22px;
+            border: none;
+            border-radius: 4px;
+            background: none;
+            color: inherit;
+            font: inherit;
+            text-align: left;
+            cursor: default;
+            position: relative;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .menu-row:focus {
+            outline: none;
+        }
+
+        .menu-row.is-active {
+            background: rgba(0, 122, 255, 0.9);
+            color: white;
+        }
+
+        .menu-row[aria-checked="true"]::before {
+            content: "✓";
+            position: absolute;
+            left: 7px;
+        }
+
+        .menu-row .menu-key {
+            margin-left: auto;
+            opacity: 0.55;
+            white-space: nowrap;
+        }
+
+        .menu-row.is-active .menu-key {
+            opacity: 0.85;
+        }
+
+        .menu-sep {
+            height: 1px;
+            margin: 4px 10px;
+            background: rgba(0, 0, 0, 0.12);
+        }
+
+        .dark .menu-sep {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        @media (pointer: coarse) {
+            .menu-row {
+                padding-top: 8px;
+                padding-bottom: 8px;
+            }
+        }
+
+        .mac-alert {
+            position: fixed;
+            inset: 0 0 auto 0;
+            z-index: 1002;
+            width: min(260px, calc(100vw - 32px));
+            margin: clamp(60px, 22vh, 200px) auto 0;
+            padding: 20px 16px 16px;
+            border-radius: 12px;
+            text-align: center;
+            isolation: isolate;
+            animation: mac-alert-in 0.15s ease-out;
+        }
+
+        .light .mac-alert {
+            background: #f2f2f2;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.12);
+            color: #333;
+        }
+
+        .dark .mac-alert {
+            background: #323232;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.15);
+            color: #e0e0e0;
+        }
+
+        @keyframes mac-alert-in {
+            from {
+                opacity: 0;
+                transform: scale(0.94);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .mac-alert {
+                animation: none;
+            }
+        }
+
+        .mac-alert img {
+            display: block;
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 12px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .mac-alert-title {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .mac-alert-text {
+            font-size: 11px;
+            line-height: 1.4;
+            opacity: 0.8;
+        }
+
+        .mac-alert-ok {
+            display: block;
+            width: 100%;
+            margin-top: 16px;
+            padding: 5px 0;
+            border: none;
+            border-radius: 6px;
+            background: rgb(0, 122, 255);
+            color: white;
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .mac-alert-ok:active {
+            filter: brightness(0.9);
+        }
     </style>
     <!-- GoSquared Analytics -->
     <script>
@@ -794,10 +973,10 @@
             </svg>
         </div>
         <div class="menu-item" id="about-trigger" role="button" tabindex="0" aria-haspopup="dialog">Profile</div>
-        <div class="menu-item">Edit</div>
-        <div class="menu-item">View</div>
-        <div class="menu-item">Window</div>
-        <div class="menu-item">Help</div>
+        <div class="menu-item menu-title" data-menu="Edit" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false">Edit</div>
+        <div class="menu-item menu-title" data-menu="View" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false">View</div>
+        <div class="menu-item menu-title" data-menu="Window" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false">Window</div>
+        <div class="menu-item menu-title" data-menu="Help" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false">Help</div>
         <div class="menu-spacer"></div>
         <div class="menu-item">🔍</div>
         <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode"></button>
@@ -1145,9 +1324,13 @@
                 try { _gs('event', 'About panel opened'); } catch (e) { /* analytics unavailable */ }
             }
 
+            // While a menu or alert is open, Esc and outside clicks belong to that instead
+            const root = document.documentElement;
+            const otherEggOpen = () => root.classList.contains('menu-open') || root.classList.contains('alert-open');
+
             // Esc closes the panel
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && panel && panel.open) {
+                if (e.key === 'Escape' && panel && panel.open && !otherEggOpen()) {
                     e.preventDefault();
                     panel.close();
                 }
@@ -1156,6 +1339,8 @@
             // A click or tap outside the panel only closes it (it doesn't also follow a link underneath)
             document.addEventListener('click', (e) => {
                 if (!panel || !panel.open || panel.contains(e.target) || justDragged) return;
+                // Clicks in the menu bar (like on a real Mac) or in a menu or alert leave the panel open
+                if (otherEggOpen() || e.target.closest('.menu-bar, .menu-dropdown, .mac-alert')) return;
                 e.preventDefault();
                 e.stopPropagation();
                 panel.close();
@@ -1168,6 +1353,297 @@
                     openPanel();
                 }
             });
+        })();
+
+        // Easter egg: Edit, View, Window and Help menus, plus a Mac-style alert for their punchlines.
+        // Menus and alerts are built only when used, so search engines and AI crawlers never see them.
+        (function () {
+            const root = document.documentElement;
+            const titles = [...document.querySelectorAll('.menu-title')];
+            const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // '-' is a separator. Shortcuts are for show only; they don't override the browser's own.
+            const MENUS = {
+                Edit: [
+                    { label: 'Undo', key: '⌘Z', alert: ['Cannot undo.', 'The past is read-only.'] },
+                    '-',
+                    { label: 'Copy Link', key: '⌘C', copy: 'https://alexbrooks.co.uk/' },
+                    { label: 'Select All Side Projects', key: '⌘A', alert: ['47 projects selected.', '0 finished.'] },
+                    '-',
+                    { label: 'Preferences…', key: '⌘,', alert: ["Alex's preferences can't be changed."] }
+                ],
+                View: [
+                    { label: 'Dark Mode', checked: () => document.body.className === 'dark', action: () => toggleTheme() },
+                    '-',
+                    { label: 'Show Hidden Files', key: '⇧⌘.', alert: ['There are no hidden files.', 'Definitely no Easter eggs.'] }
+                ],
+                Window: [
+                    { label: 'Bring All to Front', action: toTop },
+                    '-',
+                    { label: "Alex's Personal Site", checked: () => true, action: toTop },
+                    { label: 'About This Alex', action: () => document.getElementById('about-trigger').click() }
+                ],
+                Help: [
+                    { label: 'Alex Help', key: '⌘?', alert: ["Help isn't available for Alex."] }
+                ]
+            };
+
+            let dropdown, current = null, rows = [], active = -1, busy = false, hoverOpenedAt = 0;
+
+            // ----- Menus -----
+
+            function openMenu(title, focusFirst) {
+                if (!dropdown) {
+                    dropdown = document.createElement('div');
+                    dropdown.className = 'menu-dropdown';
+                    dropdown.setAttribute('role', 'menu');
+                    dropdown.addEventListener('pointermove', (e) => {
+                        const row = e.target.closest('.menu-row');
+                        if (row && e.pointerType === 'mouse') setActive(rows.indexOf(row), false);
+                    });
+                    dropdown.addEventListener('pointerleave', (e) => {
+                        if (e.pointerType === 'mouse' && !busy) setActive(-1, false);
+                    });
+                    dropdown.addEventListener('click', (e) => {
+                        const row = e.target.closest('.menu-row');
+                        if (row) choose(rows.indexOf(row), false);
+                    });
+                    dropdown.addEventListener('keydown', onMenuKey);
+                    document.body.appendChild(dropdown);
+                }
+                closeMenu(false);
+                current = title;
+                title.classList.add('is-open');
+                title.setAttribute('aria-expanded', 'true');
+                root.classList.add('menu-open');
+
+                dropdown.replaceChildren();
+                rows = [];
+                MENUS[title.dataset.menu].forEach((item) => {
+                    if (item === '-') {
+                        const sep = document.createElement('div');
+                        sep.className = 'menu-sep';
+                        sep.setAttribute('role', 'separator');
+                        dropdown.appendChild(sep);
+                        return;
+                    }
+                    const row = document.createElement('button');
+                    row.type = 'button';
+                    row.className = 'menu-row';
+                    row.tabIndex = -1;
+                    row.setAttribute('role', item.checked ? 'menuitemcheckbox' : 'menuitem');
+                    if (item.checked) row.setAttribute('aria-checked', String(item.checked()));
+                    row.innerHTML = '<span class="menu-label"></span>';
+                    row.firstChild.textContent = item.label;
+                    if (item.key) {
+                        const key = document.createElement('span');
+                        key.className = 'menu-key';
+                        key.textContent = item.key;
+                        row.appendChild(key);
+                    }
+                    row.item = item;
+                    rows.push(row);
+                    dropdown.appendChild(row);
+                });
+
+                dropdown.hidden = false;
+                place();
+
+                active = -1;
+                if (focusFirst) setActive(0, true);
+            }
+
+            // Line up under the title, but never off the edge of the screen
+            function place() {
+                if (!current) return;
+                const t = current.getBoundingClientRect();
+                dropdown.style.top = document.querySelector('.menu-bar').getBoundingClientRect().bottom + 'px';
+                dropdown.style.left = Math.max(8, Math.min(t.left, innerWidth - dropdown.offsetWidth - 8)) + 'px';
+            }
+
+            function closeMenu(returnFocus) {
+                if (!current) return;
+                current.classList.remove('is-open');
+                current.setAttribute('aria-expanded', 'false');
+                if (returnFocus) current.focus({ preventScroll: true });
+                current = null;
+                busy = false;
+                dropdown.hidden = true;
+                root.classList.remove('menu-open');
+            }
+
+            function setActive(i, focus) {
+                rows.forEach((r, n) => r.classList.toggle('is-active', n === i));
+                active = i;
+                if (focus && rows[i]) rows[i].focus({ preventScroll: true });
+            }
+
+            // Like a real Mac: the chosen item blinks, then the menu closes and the item runs
+            function choose(i, viaKeyboard) {
+                const row = rows[i];
+                if (!row || busy) return;
+                busy = true;
+                const item = row.item;
+                const title = current;
+                try { _gs('event', 'Menu: ' + item.label); } catch (e) { /* analytics unavailable */ }
+
+                if (item.copy) {
+                    copyText(item.copy);
+                    row.firstChild.textContent = 'Link Copied ✓';
+                    setActive(i, false);
+                    setTimeout(() => closeMenu(viaKeyboard), 800);
+                    return;
+                }
+
+                row.classList.remove('is-active');
+                setTimeout(() => row.classList.add('is-active'), 80);
+                setTimeout(() => {
+                    closeMenu(viaKeyboard && !item.alert);
+                    if (item.alert) showAlert(item.alert, viaKeyboard ? title : null);
+                    if (item.action) item.action();
+                }, 160);
+            }
+
+            function copyText(text) {
+                const fallback = () => {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.setAttribute('readonly', '');
+                    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try { document.execCommand('copy'); } catch (e) { /* nothing more to try */ }
+                    ta.remove();
+                };
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).catch(fallback);
+                } else {
+                    fallback();
+                }
+            }
+
+            function onMenuKey(e) {
+                if (busy) return;
+                const n = rows.length;
+                const step = (d) => setActive(((active < 0 ? (d > 0 ? -1 : 0) : active) + d + n) % n, true);
+                const side = (d) => {
+                    const i = (titles.indexOf(current) + d + titles.length) % titles.length;
+                    openMenu(titles[i], true);
+                };
+                switch (e.key) {
+                    case 'ArrowDown': step(1); break;
+                    case 'ArrowUp': step(-1); break;
+                    case 'ArrowRight': side(1); break;
+                    case 'ArrowLeft': side(-1); break;
+                    case 'Home': setActive(0, true); break;
+                    case 'End': setActive(n - 1, true); break;
+                    case 'Enter':
+                    case ' ': if (active >= 0) choose(active, true); break;
+                    // Stop here, so Esc doesn't also close the About panel
+                    case 'Escape': e.stopPropagation(); closeMenu(true); break;
+                    case 'Tab': closeMenu(true); break;
+                    default: return;
+                }
+                e.preventDefault();
+            }
+
+            titles.forEach((title) => {
+                title.addEventListener('click', () => {
+                    // A click just after hovering onto a title means "open this", not "close it"
+                    if (current === title && Date.now() - hoverOpenedAt < 600) return;
+                    if (current === title) closeMenu(false);
+                    else openMenu(title, false);
+                });
+                // With a mouse, moving across the bar while a menu is open switches menus
+                title.addEventListener('pointerenter', (e) => {
+                    if (e.pointerType === 'mouse' && current && current !== title && !busy) {
+                        openMenu(title, false);
+                        hoverOpenedAt = Date.now();
+                    }
+                });
+                title.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        openMenu(title, true);
+                    }
+                });
+            });
+
+            // A click outside an open menu only closes it. Elsewhere in the menu bar the click still goes through.
+            document.addEventListener('click', (e) => {
+                if (!current || e.target.closest('.menu-dropdown, .menu-title')) return;
+                closeMenu(false);
+                if (!e.target.closest('.menu-bar')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }, true);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && current && !dropdown.contains(document.activeElement)) {
+                    e.preventDefault();
+                    closeMenu(false);
+                }
+            });
+
+            // Safari's toolbar resizes the page as it shows and hides, so move the menu rather than close it
+            window.addEventListener('resize', place);
+
+            // ----- Alert -----
+
+            let alertBox, returnTo;
+
+            function showAlert([title, text], focusAfter) {
+                returnTo = focusAfter;
+                if (!alertBox) {
+                    alertBox = document.createElement('div');
+                    alertBox.className = 'mac-alert';
+                    alertBox.setAttribute('role', 'alertdialog');
+                    alertBox.setAttribute('aria-labelledby', 'mac-alert-title');
+                    alertBox.setAttribute('aria-describedby', 'mac-alert-text');
+                    alertBox.innerHTML = `
+                        <img src="images/alex-brooks-side.webp" alt="" width="56" height="56">
+                        <p class="mac-alert-title" id="mac-alert-title"></p>
+                        <p class="mac-alert-text" id="mac-alert-text"></p>
+                        <button type="button" class="mac-alert-ok">OK</button>`;
+                    alertBox.querySelector('.mac-alert-ok').addEventListener('click', hideAlert);
+                    alertBox.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape' || e.key === 'Tab') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (e.key === 'Escape') hideAlert();
+                        }
+                    });
+                    document.body.appendChild(alertBox);
+                }
+                alertBox.querySelector('.mac-alert-title').textContent = title;
+                const p = alertBox.querySelector('.mac-alert-text');
+                p.textContent = text || '';
+                p.hidden = !text;
+                alertBox.hidden = false;
+                // Restart the pop-in animation each time
+                alertBox.style.animation = 'none';
+                void alertBox.offsetWidth;
+                alertBox.style.animation = '';
+                root.classList.add('alert-open');
+                alertBox.querySelector('.mac-alert-ok').focus({ preventScroll: true });
+            }
+
+            function hideAlert() {
+                if (!alertBox || alertBox.hidden) return;
+                alertBox.hidden = true;
+                root.classList.remove('alert-open');
+                if (returnTo) returnTo.focus({ preventScroll: true });
+                else if (alertBox.contains(document.activeElement)) document.activeElement.blur();
+            }
+
+            // A click outside the alert only dismisses it
+            document.addEventListener('click', (e) => {
+                if (!alertBox || alertBox.hidden || alertBox.contains(e.target)) return;
+                e.preventDefault();
+                e.stopPropagation();
+                hideAlert();
+            }, true);
         })();
     </script>
 </body>
