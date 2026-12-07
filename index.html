@@ -299,7 +299,6 @@
 
         /* Window Content */
         .profile-card {
-            backdrop-filter: blur(20px);
             padding: 40px 35px;
             text-align: center;
             position: relative;
@@ -601,6 +600,8 @@
             border: none;
             background: transparent;
             color: inherit;
+            /* Drawn as one separate piece, so Safari doesn't leave unpainted gaps where it overlaps the page */
+            isolation: isolate;
         }
 
         .about-window {
