@@ -48,7 +48,6 @@
 
     <!-- SEO -->
     <meta name="robots" content="index, follow">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="canonical" href="https://alexbrooks.co.uk/">
 
 
@@ -123,8 +122,7 @@
             color: #e0e0e0;
         }
 
-        /* Marks the site as having its own dark mode for dark-mode extensions (e.g. Noir).
-           Repeats the dark background colour above, so it has no visible effect. */
+        /* Lets dark-mode extensions (e.g. Noir) detect the built-in dark mode; no visible effect */
         @media (prefers-color-scheme: dark) {
             body.dark {
                 background-color: #253040;
@@ -394,107 +392,6 @@
             border-color: rgba(255, 255, 255, 0.1);
         }
 
-        /* Social Links - Stacked vertically */
-
-        .social-links {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            align-items: center;
-            max-width: 250px;
-            margin: 0 auto 30px auto;
-        }
-
-        .social-btn {
-            padding: 10px 24px;
-            border: none;
-            border-radius: 16px;
-            font-size: 14px;
-            font-weight: 500;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            transition: all 0.15s ease;
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
-            width: 100%;
-            justify-content: flex-start;
-        }
-
-        .light .social-btn {
-            background: linear-gradient(180deg,
-                    rgba(255, 255, 255, 0.95) 0%,
-                    rgba(245, 245, 245, 0.95) 50%,
-                    rgba(230, 230, 230, 0.95) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.9),
-                0 1px 3px rgba(0, 0, 0, 0.1);
-            color: #333;
-        }
-
-        .dark .social-btn {
-            background: linear-gradient(180deg,
-                    rgba(255, 255, 255, 0.2) 0%,
-                    rgba(255, 255, 255, 0.15) 50%,
-                    rgba(255, 255, 255, 0.1) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.3),
-                0 1px 3px rgba(0, 0, 0, 0.2);
-            color: #e0e0e0;
-        }
-
-        .social-btn:hover {
-            transform: translateY(-1px);
-        }
-
-        .light .social-btn:hover {
-            background: linear-gradient(180deg,
-                    rgba(255, 255, 255, 1) 0%,
-                    rgba(250, 250, 250, 1) 50%,
-                    rgba(240, 240, 240, 1) 100%);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 1),
-                0 2px 6px rgba(0, 0, 0, 0.15);
-        }
-
-        .dark .social-btn:hover {
-            background: linear-gradient(180deg,
-                    rgba(255, 255, 255, 0.25) 0%,
-                    rgba(255, 255, 255, 0.2) 50%,
-                    rgba(255, 255, 255, 0.15) 100%);
-            box-shadow:
-                inset 0 1px 0 rgba(255, 255, 255, 0.4),
-                0 2px 6px rgba(0, 0, 0, 0.3);
-        }
-
-        .social-btn:active {
-            transform: translateY(0);
-        }
-
-        .light .social-btn:active {
-            background: linear-gradient(180deg,
-                    rgba(230, 230, 230, 0.95) 0%,
-                    rgba(245, 245, 245, 0.95) 50%,
-                    rgba(255, 255, 255, 0.95) 100%);
-            box-shadow:
-                inset 0 1px 2px rgba(0, 0, 0, 0.1),
-                0 1px 2px rgba(0, 0, 0, 0.1);
-        }
-
-        .dark .social-btn:active {
-            background: linear-gradient(180deg,
-                    rgba(255, 255, 255, 0.1) 0%,
-                    rgba(255, 255, 255, 0.15) 50%,
-                    rgba(255, 255, 255, 0.2) 100%);
-            box-shadow:
-                inset 0 1px 2px rgba(0, 0, 0, 0.2),
-                0 1px 2px rgba(0, 0, 0, 0.2);
-        }
-
         /* Button Menu styling */
         .stacked-menu {
             max-width: 100%;
@@ -664,10 +561,6 @@
                 margin-bottom: 12px;
             }
 
-            .social-links {
-                max-width: 220px;
-            }
-
             .stacked-menu {
                 margin: 0 auto 20px auto;
             }
@@ -694,10 +587,13 @@
         }
 
         /* ===== Easter egg: "About This Alex" panel (built by script when "Profile" is clicked) ===== */
+        /* Non-modal (no full-screen backdrop) so iOS Safari doesn't paint a band under its toolbar */
         .about-panel {
             --about-top: clamp(40px, 12vh, 120px);
+            position: fixed;
+            inset: 0 0 auto 0;
+            z-index: 999;
             width: min(320px, calc(100vw - 32px));
-            max-width: none;
             max-height: calc(100vh - var(--about-top) - 16px);
             max-height: calc(100dvh - var(--about-top) - 16px);
             margin: var(--about-top) auto auto;
@@ -705,12 +601,6 @@
             border: none;
             background: transparent;
             color: inherit;
-            font: inherit;
-            overflow: visible;
-        }
-
-        .about-panel::backdrop {
-            background: transparent;
         }
 
         .about-window {
@@ -834,10 +724,6 @@
 
         .about-btn:active {
             filter: brightness(0.94);
-        }
-
-        .about-btn[hidden] {
-            display: none;
         }
 
         .about-legal {
@@ -1135,13 +1021,13 @@
 
                 panel.querySelector('.close-btn').addEventListener('click', () => panel.close());
 
-                // A click on the dialog itself (not its contents) is a click outside the window
-                panel.addEventListener('click', (e) => {
-                    if (e.target === panel && !justDragged) panel.close();
+                // On close: reset to the specs view and, if focus was in the panel, return it to "Profile"
+                panel.addEventListener('close', () => {
+                    showView('specs');
+                    if (panel.contains(document.activeElement) || document.activeElement === document.body) {
+                        trigger.focus({ preventScroll: true });
+                    }
                 });
-
-                // Esc is handled natively by <dialog>; always reopen on the specs view
-                panel.addEventListener('close', () => showView('specs'));
 
                 moreBtn.addEventListener('click', () => {
                     showView('more');
@@ -1153,19 +1039,16 @@
                     moreBtn.focus();
                 });
 
-                // Drag by the title bar (mouse and touch), keeping part of it on screen
+                // Drag by the title bar (mouse and touch)
                 const titleBar = panel.querySelector('.title-bar');
 
                 titleBar.addEventListener('pointerdown', (e) => {
                     if (e.button !== 0 || e.target.closest('button')) return;
-                    const r = panel.getBoundingClientRect();
                     drag = {
                         id: e.pointerId,
                         startX: e.clientX - offsetX,
                         startY: e.clientY - offsetY,
-                        baseLeft: r.left - offsetX,
-                        baseTop: r.top - offsetY,
-                        width: r.width,
+                        limits: dragLimits(),
                         moved: false
                     };
                     try { titleBar.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -1173,10 +1056,8 @@
 
                 titleBar.addEventListener('pointermove', (e) => {
                     if (!drag || e.pointerId !== drag.id) return;
-                    const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
-                    offsetX = clamp(e.clientX - drag.startX, 60 - drag.width - drag.baseLeft, innerWidth - 60 - drag.baseLeft);
-                    offsetY = clamp(e.clientY - drag.startY, -drag.baseTop, innerHeight - 22 - drag.baseTop);
-                    panel.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+                    const l = drag.limits;
+                    moveTo(clamp(e.clientX - drag.startX, l.minX, l.maxX), clamp(e.clientY - drag.startY, l.minY, l.maxY));
                     drag.moved = true;
                 });
 
@@ -1195,6 +1076,54 @@
                 document.body.appendChild(panel);
             }
 
+            const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+
+            function moveTo(x, y) {
+                offsetX = x;
+                offsetY = y;
+                panel.style.transform = `translate(${x}px, ${y}px)`;
+            }
+
+            // Current height of the area fixed elements can show in (changes with iOS Safari's toolbar).
+            // The probe is removed before the browser paints, so it is never drawn.
+            function visibleHeight() {
+                const probe = document.createElement('div');
+                probe.style.cssText = 'position:fixed;top:0;bottom:0;width:0;visibility:hidden;pointer-events:none';
+                document.body.appendChild(probe);
+                const h = probe.getBoundingClientRect().height;
+                probe.remove();
+                return Math.min(h || innerHeight, innerHeight);
+            }
+
+            // Keep 60px on screen sideways; vertically keep it between the menu bar and 8px above the bottom
+            function dragLimits() {
+                const r = panel.getBoundingClientRect();
+                const baseLeft = r.left - offsetX;
+                const baseTop = r.top - offsetY;
+                const minY = document.querySelector('.menu-bar').offsetHeight - baseTop;
+                return {
+                    minX: 60 - r.width - baseLeft,
+                    maxX: innerWidth - 60 - baseLeft,
+                    minY,
+                    maxY: Math.max(minY, visibleHeight() - 8 - r.height - baseTop)
+                };
+            }
+
+            // If the visible area shrinks (e.g. Safari's toolbar expands), nudge the window back into view
+            let viewCheckPending = false;
+            function keepInView() {
+                if (viewCheckPending) return;
+                viewCheckPending = true;
+                requestAnimationFrame(() => {
+                    viewCheckPending = false;
+                    if (!panel || !panel.open || drag || (offsetX === 0 && offsetY === 0)) return;
+                    const l = dragLimits();
+                    moveTo(clamp(offsetX, l.minX, l.maxX), clamp(offsetY, l.minY, l.maxY));
+                });
+            }
+            window.addEventListener('resize', keepInView);
+            if (window.visualViewport) window.visualViewport.addEventListener('resize', keepInView);
+
             // Keep the window the same height when switching views; longer text scrolls inside it
             function showView(view) {
                 const showMore = view === 'more';
@@ -1208,11 +1137,28 @@
                 if (!panel) build();
                 if (panel.open) return;
                 showView('specs');
-                offsetX = offsetY = 0;
                 panel.style.transform = '';
-                panel.showModal();
+                offsetX = offsetY = 0;
+                panel.show();
+                panel.querySelector('.close-btn').focus({ preventScroll: true });
                 try { _gs('event', 'About panel opened'); } catch (e) { /* analytics unavailable */ }
             }
+
+            // Esc closes the panel
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && panel && panel.open) {
+                    e.preventDefault();
+                    panel.close();
+                }
+            });
+
+            // A click or tap outside the panel only closes it (it doesn't also follow a link underneath)
+            document.addEventListener('click', (e) => {
+                if (!panel || !panel.open || panel.contains(e.target) || justDragged) return;
+                e.preventDefault();
+                e.stopPropagation();
+                panel.close();
+            }, true);
 
             trigger.addEventListener('click', openPanel);
             trigger.addEventListener('keydown', (e) => {
