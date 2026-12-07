@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /eggs/
 
 Sitemap: https://alexbrooks.co.uk/sitemap.xml

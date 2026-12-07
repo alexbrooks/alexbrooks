@@ -642,13 +642,15 @@
         }
 
         /* Minimise and zoom are disabled, as on the real panel */
-        .about-window .control-btn.is-disabled {
+        .about-window .control-btn.is-disabled,
+        .game-window .control-btn.is-disabled {
             background: rgba(0, 0, 0, 0.12);
             border-color: rgba(0, 0, 0, 0.15);
             pointer-events: none;
         }
 
-        .dark .about-window .control-btn.is-disabled {
+        .dark .about-window .control-btn.is-disabled,
+        .dark .game-window .control-btn.is-disabled {
             background: rgba(255, 255, 255, 0.15);
             border-color: rgba(255, 255, 255, 0.2);
         }
@@ -946,6 +948,44 @@
         .mac-alert-ok:active {
             filter: brightness(0.9);
         }
+
+        /* ===== Easter egg: Alex.app. The close button loads eggs/alex-app.js, which holds the rest of the egg and its styles ===== */
+        button.control-btn {
+            position: relative;
+            padding: 0;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        /* A bigger invisible target than the 12px dot */
+        button.control-btn::after {
+            content: '';
+            position: absolute;
+            inset: -6px -4px;
+        }
+
+        @media (pointer: coarse) {
+            .container .close-btn::after {
+                inset: -10px -4px -10px -10px;
+            }
+        }
+
+        button.control-btn:focus-visible {
+            outline: 2px solid rgb(0, 122, 255);
+            outline-offset: 2px;
+        }
+
+        .window.is-closing {
+            transform: scale(0.9);
+            opacity: 0;
+            transition: transform 0.22s ease-in, opacity 0.22s ease-in;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .window.is-closing {
+                transition: none;
+            }
+        }
     </style>
     <!-- GoSquared Analytics -->
     <script>
@@ -987,7 +1027,7 @@
             <!-- Mac Window Title Bar -->
             <div class="title-bar">
                 <div class="window-controls">
-                    <div class="control-btn close-btn"></div>
+                    <button type="button" class="control-btn close-btn" aria-label="Close window"></button>
                     <div class="control-btn minimize-btn"></div>
                     <div class="control-btn maximize-btn"></div>
                 </div>
@@ -1360,7 +1400,11 @@
         (function () {
             const root = document.documentElement;
             const titles = [...document.querySelectorAll('.menu-title')];
-            const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+            // Also brings the main window back if it has been closed
+            const toTop = () => {
+                document.dispatchEvent(new CustomEvent('alex:show-window'));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
 
             // '-' is a separator. Shortcuts are for show only; they don't override the browser's own.
             const MENUS = {
@@ -1591,10 +1635,13 @@
 
             // ----- Alert -----
 
-            let alertBox, returnTo;
+            let alertBox, returnTo, afterClose;
 
-            function showAlert([title, text], focusAfter) {
+            // opts.icon: an image URL to show instead of the headshot. opts.onClose: runs once the alert is dismissed.
+            // opts.within: a rectangle (such as a window's) to centre the alert in, instead of the upper screen.
+            function showAlert([title, text], focusAfter, opts = {}) {
                 returnTo = focusAfter;
+                afterClose = opts.onClose;
                 if (!alertBox) {
                     alertBox = document.createElement('div');
                     alertBox.className = 'mac-alert';
@@ -1616,11 +1663,16 @@
                     });
                     document.body.appendChild(alertBox);
                 }
+                const img = alertBox.querySelector('img');
+                img.src = opts.icon || 'images/alex-brooks-side.webp';
+                img.classList.toggle('is-pixel', !!opts.icon);
                 alertBox.querySelector('.mac-alert-title').textContent = title;
                 const p = alertBox.querySelector('.mac-alert-text');
                 p.textContent = text || '';
                 p.hidden = !text;
                 alertBox.hidden = false;
+                const r = opts.within;
+                alertBox.style.marginTop = r ? Math.max(8, r.top + (r.height - alertBox.offsetHeight) / 2) + 'px' : '';
                 // Restart the pop-in animation each time
                 alertBox.style.animation = 'none';
                 void alertBox.offsetWidth;
@@ -1635,7 +1687,13 @@
                 root.classList.remove('alert-open');
                 if (returnTo) returnTo.focus({ preventScroll: true });
                 else if (alertBox.contains(document.activeElement)) document.activeElement.blur();
+                const fn = afterClose;
+                afterClose = null;
+                if (fn) fn();
             }
+
+            // Shared with other eggs
+            window.macAlert = showAlert;
 
             // A click outside the alert only dismisses it
             document.addEventListener('click', (e) => {
@@ -1644,6 +1702,33 @@
                 e.stopPropagation();
                 hideAlert();
             }, true);
+        })();
+
+        // Easter egg: Alex.app. Pressing the main window's close button loads eggs/alex-app.js, which holds
+        // the rest of the egg (desktop icon, game, pixel faces), so the page carries none of its weight until then.
+        (function () {
+            const win = document.querySelector('.container > .window');
+            let loading = null;
+            win.querySelector('.close-btn').addEventListener('click', () => {
+                if (window.alexApp) {
+                    window.alexApp.close();
+                    return;
+                }
+                // Start closing straight away; the egg takes over once it has loaded
+                win.classList.add('is-closing');
+                loading = loading || new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'eggs/alex-app.js';
+                    script.onload = resolve;
+                    script.onerror = reject;
+                    document.head.appendChild(script);
+                });
+                loading.then(() => window.alexApp.close(), () => {
+                    // Couldn't load it (offline?), so bring the window back
+                    loading = null;
+                    win.classList.remove('is-closing');
+                });
+            });
         })();
     </script>
 </body>
