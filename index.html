@@ -666,6 +666,194 @@
                 font-size: 12px;
             }
         }
+
+        /* ===== Easter egg: "About This Alex" panel (built by script when "Profile" is clicked) ===== */
+        .about-panel {
+            --about-top: clamp(40px, 12vh, 120px);
+            width: min(320px, calc(100vw - 32px));
+            max-width: none;
+            max-height: calc(100vh - var(--about-top) - 16px);
+            max-height: calc(100dvh - var(--about-top) - 16px);
+            margin: var(--about-top) auto auto;
+            padding: 0;
+            border: none;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            overflow: visible;
+        }
+
+        .about-panel::backdrop {
+            background: transparent;
+        }
+
+        .about-window {
+            display: flex;
+            flex-direction: column;
+            max-height: inherit;
+            box-shadow:
+                0 18px 50px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(0, 0, 0, 0.12);
+        }
+
+        .dark .about-window {
+            box-shadow:
+                0 18px 50px rgba(0, 0, 0, 0.55),
+                0 0 0 1px rgba(255, 255, 255, 0.15);
+        }
+
+        /* Title bar: solid (not translucent) and draggable */
+        .about-window .title-bar {
+            flex-shrink: 0;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .light .about-window .title-bar {
+            background: linear-gradient(180deg, #f0f0f0 0%, #dcdcdc 100%);
+        }
+
+        .dark .about-window .title-bar {
+            background: linear-gradient(180deg, #505050 0%, #414141 100%);
+        }
+
+        .about-window .close-btn {
+            padding: 0;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        /* Minimise and zoom are disabled, as on the real panel */
+        .about-window .control-btn.is-disabled {
+            background: rgba(0, 0, 0, 0.12);
+            border-color: rgba(0, 0, 0, 0.15);
+            pointer-events: none;
+        }
+
+        .dark .about-window .control-btn.is-disabled {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .about-body {
+            overflow-y: auto;
+            padding: 24px 22px 18px;
+            text-align: center;
+        }
+
+        .light .about-body {
+            background: #ffffff;
+        }
+
+        .dark .about-body {
+            background: #2d3748;
+        }
+
+        .about-photo {
+            display: block;
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .about-name {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 14px;
+        }
+
+        .about-specs {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+            gap: 5px 8px;
+            font-size: 12px;
+            line-height: 1.35;
+            margin-bottom: 20px;
+        }
+
+        .about-specs dt {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .about-specs dd {
+            text-align: left;
+            opacity: 0.75;
+        }
+
+        .about-btn {
+            font: inherit;
+            font-size: 13px;
+            padding: 4px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .light .about-btn {
+            background: linear-gradient(180deg, #ffffff 0%, #f0f0f0 100%);
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+            color: #333;
+        }
+
+        .dark .about-btn {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.12) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #e0e0e0;
+        }
+
+        .about-btn:active {
+            filter: brightness(0.94);
+        }
+
+        .about-btn[hidden] {
+            display: none;
+        }
+
+        .about-legal {
+            font-size: 10px;
+            opacity: 0.55;
+            margin-top: 16px;
+        }
+
+        .about-more {
+            text-align: left;
+        }
+
+        .about-back {
+            font: inherit;
+            font-size: 13px;
+            background: none;
+            border: none;
+            padding: 0;
+            margin-bottom: 14px;
+            color: rgb(0, 122, 255);
+            cursor: pointer;
+        }
+
+        .dark .about-back {
+            color: rgb(100, 170, 255);
+        }
+
+        .about-more .about-name {
+            font-size: 18px;
+            margin-bottom: 12px;
+        }
+
+        .about-more p {
+            font-size: 14px;
+            line-height: 1.55;
+            margin-bottom: 12px;
+            opacity: 0.9;
+        }
+
+        .about-more p:last-child {
+            margin-bottom: 0;
+        }
     </style>
     <!-- GoSquared Analytics -->
     <script>
@@ -692,7 +880,7 @@
                     d="M213.803394,167.030943 C214.2452,214.609646 255.542482,230.442639 256,230.644727 C255.650812,231.761357 249.401383,253.208293 234.24263,275.361446 C221.138555,294.513969 207.538253,313.596333 186.113759,313.991545 C165.062051,314.379442 158.292752,301.507828 134.22469,301.507828 C110.163898,301.507828 102.642899,313.596301 82.7151126,314.379442 C62.0350407,315.16201 46.2873831,293.668525 33.0744079,274.586162 C6.07529317,235.552544 -14.5576169,164.286328 13.147166,116.18047 C26.9103111,92.2909053 51.5060917,77.1630356 78.2026125,76.7751096 C98.5099145,76.3877456 117.677594,90.4371851 130.091705,90.4371851 C142.497945,90.4371851 165.790755,73.5415029 190.277627,76.0228474 C200.528668,76.4495055 229.303509,80.1636878 247.780625,107.209389 C246.291825,108.132333 213.44635,127.253405 213.803394,167.030988 M174.239142,50.1987033 C185.218331,36.9088319 192.607958,18.4081019 190.591988,0 C174.766312,0.636050225 155.629514,10.5457909 144.278109,23.8283506 C134.10507,35.5906758 125.195775,54.4170275 127.599657,72.4607932 C145.239231,73.8255433 163.259413,63.4970262 174.239142,50.1987249" />
             </svg>
         </div>
-        <div class="menu-item">Profile</div>
+        <div class="menu-item" id="about-trigger" role="button" tabindex="0" aria-haspopup="dialog">Profile</div>
         <div class="menu-item">Edit</div>
         <div class="menu-item">View</div>
         <div class="menu-item">Window</div>
@@ -805,6 +993,7 @@
         </div>
     </div>
 
+
     <script>
         // Auto dark mode detection
         function getPreferredTheme() {
@@ -843,6 +1032,168 @@
                 }, 100);
             });
         });
+
+        // Easter egg: "About This Alex" panel.
+        // Built only when "Profile" is clicked, so search engines and AI crawlers never see it.
+        (function () {
+            // Joke spec lines: [label, value]
+            const SPECS = [
+                ['Model', 'Alex Brooks (London edition)'],
+                ['Chip', 'Coffee Pro'],
+                ['Memory', 'Working on it'],
+                ['Startup disk', 'Half-finished side projects'],
+                ['Software', 'Ageing (gracefully)']
+            ];
+
+            // Longer profile for "More Info…", one string per paragraph.
+            // The More Info button stays hidden while this list is empty.
+            const MORE_INFO = [];
+
+            const trigger = document.getElementById('about-trigger');
+            if (!trigger || typeof HTMLDialogElement !== 'function') return;
+
+            let panel, body, specsView, moreView, moreBtn, backBtn;
+            let offsetX = 0, offsetY = 0, drag = null, justDragged = false;
+
+            function build() {
+                panel = document.createElement('dialog');
+                panel.className = 'about-panel';
+                panel.setAttribute('aria-labelledby', 'about-name');
+                panel.innerHTML = `
+                    <div class="window about-window">
+                        <div class="title-bar">
+                            <div class="window-controls">
+                                <button type="button" class="control-btn close-btn" aria-label="Close"></button>
+                                <span class="control-btn minimize-btn is-disabled" aria-hidden="true"></span>
+                                <span class="control-btn maximize-btn is-disabled" aria-hidden="true"></span>
+                            </div>
+                        </div>
+                        <div class="about-body">
+                            <div class="about-specs-view">
+                                <img class="about-photo" src="images/alex-brooks-side.jpg" alt="" width="110" height="110">
+                                <h2 class="about-name" id="about-name">Alex Brooks</h2>
+                                <dl class="about-specs"></dl>
+                                <button type="button" class="about-btn" hidden>More Info…</button>
+                                <p class="about-legal">© 2026 Alex Brooks (and maybe Apple).</p>
+                            </div>
+                            <div class="about-more" hidden>
+                                <button type="button" class="about-back">‹ Back</button>
+                                <h2 class="about-name">More about Alex</h2>
+                            </div>
+                        </div>
+                    </div>`;
+
+                body = panel.querySelector('.about-body');
+                specsView = panel.querySelector('.about-specs-view');
+                moreView = panel.querySelector('.about-more');
+                moreBtn = panel.querySelector('.about-btn');
+                backBtn = panel.querySelector('.about-back');
+
+                const specs = panel.querySelector('.about-specs');
+                SPECS.forEach(([label, value]) => {
+                    const dt = document.createElement('dt');
+                    const dd = document.createElement('dd');
+                    dt.textContent = label;
+                    dd.textContent = value;
+                    specs.append(dt, dd);
+                });
+
+                MORE_INFO.forEach((text) => {
+                    const p = document.createElement('p');
+                    p.textContent = text;
+                    moreView.appendChild(p);
+                });
+                moreBtn.hidden = MORE_INFO.length === 0;
+
+                panel.querySelector('.close-btn').addEventListener('click', () => panel.close());
+
+                // A click on the dialog itself (not its contents) is a click outside the window
+                panel.addEventListener('click', (e) => {
+                    if (e.target === panel && !justDragged) panel.close();
+                });
+
+                // Esc is handled natively by <dialog>; always reopen on the specs view
+                panel.addEventListener('close', () => showView('specs'));
+
+                moreBtn.addEventListener('click', () => {
+                    showView('more');
+                    backBtn.focus();
+                });
+
+                backBtn.addEventListener('click', () => {
+                    showView('specs');
+                    moreBtn.focus();
+                });
+
+                // Drag by the title bar (mouse and touch), keeping part of it on screen
+                const titleBar = panel.querySelector('.title-bar');
+
+                titleBar.addEventListener('pointerdown', (e) => {
+                    if (e.button !== 0 || e.target.closest('button')) return;
+                    const r = panel.getBoundingClientRect();
+                    drag = {
+                        id: e.pointerId,
+                        startX: e.clientX - offsetX,
+                        startY: e.clientY - offsetY,
+                        baseLeft: r.left - offsetX,
+                        baseTop: r.top - offsetY,
+                        width: r.width,
+                        moved: false
+                    };
+                    try { titleBar.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+                });
+
+                titleBar.addEventListener('pointermove', (e) => {
+                    if (!drag || e.pointerId !== drag.id) return;
+                    const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+                    offsetX = clamp(e.clientX - drag.startX, 60 - drag.width - drag.baseLeft, innerWidth - 60 - drag.baseLeft);
+                    offsetY = clamp(e.clientY - drag.startY, -drag.baseTop, innerHeight - 22 - drag.baseTop);
+                    panel.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+                    drag.moved = true;
+                });
+
+                function endDrag(e) {
+                    if (!drag || e.pointerId !== drag.id) return;
+                    if (drag.moved) {
+                        justDragged = true;
+                        setTimeout(() => { justDragged = false; }, 0);
+                    }
+                    drag = null;
+                }
+
+                titleBar.addEventListener('pointerup', endDrag);
+                titleBar.addEventListener('pointercancel', endDrag);
+
+                document.body.appendChild(panel);
+            }
+
+            // Keep the window the same height when switching views; longer text scrolls inside it
+            function showView(view) {
+                const showMore = view === 'more';
+                body.style.height = showMore ? body.offsetHeight + 'px' : '';
+                specsView.hidden = showMore;
+                moreView.hidden = !showMore;
+                body.scrollTop = 0;
+            }
+
+            function openPanel() {
+                if (!panel) build();
+                if (panel.open) return;
+                showView('specs');
+                offsetX = offsetY = 0;
+                panel.style.transform = '';
+                panel.showModal();
+                try { _gs('event', 'About panel opened'); } catch (e) { /* analytics unavailable */ }
+            }
+
+            trigger.addEventListener('click', openPanel);
+            trigger.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openPanel();
+                }
+            });
+        })();
     </script>
 </body>
 
