@@ -1071,9 +1071,9 @@
 <body class="light">
     <!-- Mac Menu Bar -->
     <div class="menu-bar">
-        <div class="menu-item">
+        <div class="menu-item menu-title" data-menu="Alex" role="button" tabindex="0" aria-label="Alex menu" aria-haspopup="menu" aria-expanded="false">
             <svg class="apple-logo" width="14" height="17" viewBox="0 0 256 315" fill="currentColor"
-                xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid">
+                xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid" aria-hidden="true" focusable="false">
                 <path
                     d="M213.803394,167.030943 C214.2452,214.609646 255.542482,230.442639 256,230.644727 C255.650812,231.761357 249.401383,253.208293 234.24263,275.361446 C221.138555,294.513969 207.538253,313.596333 186.113759,313.991545 C165.062051,314.379442 158.292752,301.507828 134.22469,301.507828 C110.163898,301.507828 102.642899,313.596301 82.7151126,314.379442 C62.0350407,315.16201 46.2873831,293.668525 33.0744079,274.586162 C6.07529317,235.552544 -14.5576169,164.286328 13.147166,116.18047 C26.9103111,92.2909053 51.5060917,77.1630356 78.2026125,76.7751096 C98.5099145,76.3877456 117.677594,90.4371851 130.091705,90.4371851 C142.497945,90.4371851 165.790755,73.5415029 190.277627,76.0228474 C200.528668,76.4495055 229.303509,80.1636878 247.780625,107.209389 C246.291825,108.132333 213.44635,127.253405 213.803394,167.030988 M174.239142,50.1987033 C185.218331,36.9088319 192.607958,18.4081019 190.591988,0 C174.766312,0.636050225 155.629514,10.5457909 144.278109,23.8283506 C134.10507,35.5906758 125.195775,54.4170275 127.599657,72.4607932 C145.239231,73.8255433 163.259413,63.4970262 174.239142,50.1987249" />
             </svg>
@@ -1447,7 +1447,7 @@
             document.addEventListener('click', (e) => {
                 if (!panel || !panel.open || panel.contains(e.target) || justDragged) return;
                 // Clicks in the menu bar (like on a real Mac) or in a menu or alert leave the panel open
-                if (otherEggOpen() || e.target.closest('.menu-bar, .menu-dropdown, .mac-alert, .spotlight')) return;
+                if (otherEggOpen() || e.target.closest('.menu-bar, .menu-dropdown, .mac-alert, .spotlight, .sys-window')) return;
                 e.preventDefault();
                 e.stopPropagation();
                 panel.close();
@@ -1462,7 +1462,7 @@
             });
         })();
 
-        // Easter egg: Edit, View, Window and Help menus, plus a Mac-style alert for their punchlines.
+        // Easter egg: the logo's menu, Edit, View, Window and Help, plus a Mac-style alert for their punchlines.
         // Menus and alerts are built only when used, so search engines and AI crawlers never see them.
         (function () {
             const root = document.documentElement;
@@ -1476,7 +1476,20 @@
             const winGone = () => root.classList.contains('win-closed');
 
             // '-' is a separator. Shortcuts are for show only; they don't override the browser's own.
+            // Items with `egg` run a function from eggs/alex-menu.js, which loads when the logo's menu first opens.
             const MENUS = {
+                Alex: [
+                    { label: 'About This Alex', action: () => document.getElementById('about-trigger').click() },
+                    { label: 'Software Update…', alert: ['Alex is up to date.', 'No updates since 2007. None planned.'] },
+                    '-',
+                    { label: 'Force Quit…', key: '⌥⌘⎋', egg: 'forceQuit' },
+                    '-',
+                    { label: 'Sleep', egg: 'sleep' },
+                    { label: 'Restart…', egg: 'restart' },
+                    { label: 'Shut Down…', egg: 'shutDown' },
+                    '-',
+                    { label: 'Log Out Alex Brooks…', key: '⇧⌘Q', egg: 'logOut' }
+                ],
                 Edit: [
                     { label: 'Undo', key: '⌘Z', alert: ['Cannot undo.', 'The past is read-only.'] },
                     '-',
@@ -1508,6 +1521,18 @@
 
             let dropdown, current = null, rows = [], active = -1, busy = false, hoverOpenedAt = 0;
 
+            // eggs/alex-menu.js, loaded once
+            let eggLoading = null;
+            function loadEgg() {
+                return eggLoading || (eggLoading = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'eggs/alex-menu.js';
+                    script.onload = resolve;
+                    script.onerror = () => { eggLoading = null; reject(); };
+                    document.head.appendChild(script);
+                }));
+            }
+
             // ----- Menus -----
 
             function openMenu(title, focusFirst) {
@@ -1534,6 +1559,7 @@
                 title.classList.add('is-open');
                 title.setAttribute('aria-expanded', 'true');
                 root.classList.add('menu-open');
+                if (title.dataset.menu === 'Alex') loadEgg().catch(() => { /* tried again when an item is chosen */ });
 
                 dropdown.replaceChildren();
                 rows = [];
@@ -1620,6 +1646,7 @@
                     closeMenu(viaKeyboard && !item.alert);
                     if (item.alert) showAlert(item.alert, viaKeyboard ? title : null);
                     if (item.action) item.action();
+                    if (item.egg) loadEgg().then(() => window.alexMenu[item.egg](viaKeyboard ? title : null), () => { /* offline? */ });
                 }, 160);
             }
 
