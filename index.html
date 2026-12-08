@@ -1000,6 +1000,11 @@
             user-select: none;
         }
 
+        /* All three dots are buttons now; 24px between their centres meets the touch-target guideline */
+        .container .window-controls {
+            gap: 12px;
+        }
+
         /* Zoom grows the window past the screen edge for a moment; don't let the page scroll sideways */
         html.win-anim,
         html.win-anim body {
