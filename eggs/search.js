@@ -176,6 +176,22 @@
             opacity: 0.65;
         }
 
+        /* Jokes and dates are there to be read, not opened: full text, wrapped, no highlight */
+        .spot-row.is-info {
+            align-items: start;
+        }
+
+        .spot-row.is-info .spot-cat {
+            padding-top: 2px;
+        }
+
+        .spot-row.is-info .spot-name,
+        .spot-row.is-info .spot-detail {
+            white-space: normal;
+            overflow: visible;
+            overflow-wrap: anywhere;
+        }
+
         .spot-row.is-active {
             background: rgba(0, 122, 255, 0.9);
             color: white;
@@ -394,8 +410,7 @@
     function dateRow(e, cat) {
         const when = fmtDate(e);
         return {
-            cat, icon: e.icon, title: e.title, detail: `${when}. ${e.text}`,
-            run: () => window.macAlert && window.macAlert([e.title, `${when}. ${e.text}`], null)
+            cat, icon: e.icon, title: e.title, detail: `${when}. ${e.text}`
         };
     }
 
@@ -460,8 +475,7 @@
 
     function jokeRow([, icon, title, text]) {
         return {
-            cat: 'Documents', icon, title, detail: text,
-            run: () => window.macAlert && window.macAlert([title, text], null)
+            cat: 'Documents', icon, title, detail: text
         };
     }
 
@@ -494,7 +508,7 @@
 
     const input = panel.querySelector('.spot-input');
     const list = panel.querySelector('.spot-results');
-    let rows = [], active = -1, lastMessage = null, lastNothing = null;
+    let rows = [], active = -1, lastMessage = null, lastNothing = null, lastShown = null;
 
     function render() {
         const res = search(input.value);
@@ -544,11 +558,32 @@
             row.querySelector('.spot-icon').textContent = r.icon;
             row.querySelector('.spot-name').textContent = r.title;
             row.querySelector('.spot-detail').textContent = r.detail;
+            // Jokes and dates have nothing to open, so they can't be chosen or highlighted
+            if (!r.run) {
+                row.classList.add('is-info');
+                row.setAttribute('aria-disabled', 'true');
+            }
             row.result = r;
             rows.push(row);
             list.appendChild(row);
         });
-        setActive(0);
+        setActive(rows.findIndex(canChoose));
+
+        // Jokes can't be chosen, so count the one at the top when it first shows
+        const top = res.rows[0];
+        if (!top.run && lastShown !== top.title) track('Search: ' + top.title);
+        lastShown = top.run ? null : top.title;
+    }
+
+    const canChoose = (row) => !!row.result.run;
+
+    // The next row that can be chosen, going down (1) or up (-1), wrapping round
+    function step(d) {
+        const n = rows.length;
+        for (let k = 1; k <= n; k++) {
+            const i = ((active < 0 ? (d > 0 ? -1 : 0) : active) + d * k + n * k) % n;
+            if (canChoose(rows[i])) return setActive(i);
+        }
     }
 
     function setActive(i) {
@@ -565,7 +600,7 @@
 
     function choose(i) {
         const row = rows[i];
-        if (!row) return;
+        if (!row || !canChoose(row)) return;
         const r = row.result;
         track('Search: ' + (r.cat === 'Bio' ? 'bio' : r.title));
         close();
@@ -609,8 +644,8 @@
     input.addEventListener('keydown', (e) => {
         const n = rows.length;
         switch (e.key) {
-            case 'ArrowDown': if (n) setActive((active + 1) % n); break;
-            case 'ArrowUp': if (n) setActive((active - 1 + n) % n); break;
+            case 'ArrowDown': if (n) step(1); break;
+            case 'ArrowUp': if (n) step(-1); break;
             case 'Enter': choose(active); break;
             // Stop here, so Esc doesn't also close the About panel
             case 'Escape':
@@ -630,7 +665,7 @@
     });
     list.addEventListener('pointermove', (e) => {
         const row = e.target.closest('.spot-row');
-        if (row && e.pointerType === 'mouse') setActive(rows.indexOf(row));
+        if (row && e.pointerType === 'mouse' && canChoose(row)) setActive(rows.indexOf(row));
     });
     list.addEventListener('click', (e) => {
         const row = e.target.closest('.spot-row');
