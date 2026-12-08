@@ -263,15 +263,10 @@
             line-height: 1.35;
         }
 
-        .sys-safe-inner > :not(p) {
+        .sys-safe-inner canvas {
             flex-shrink: 0;
             width: 32px;
             height: 32px;
-        }
-
-        .sys-safe-inner img {
-            border-radius: 50%;
-            object-fit: cover;
         }
 
         .sys-hint {
@@ -312,15 +307,11 @@
         .sys-boot-face {
             width: 128px;
             height: 128px;
-            image-rendering: crisp-edges;
-            image-rendering: pixelated;
         }
 
-        img.sys-boot-face {
-            width: 110px;
-            height: 110px;
-            border-radius: 50%;
-            object-fit: cover;
+        .sys-px {
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
         }
 
         .sys-bar {
@@ -672,8 +663,9 @@
         giveBack(returnTo);
     }
 
-    // Resolves at the first tap, click, key, scroll or real mouse movement, after a short grace period
-    function untilWake(el, grace) {
+    // Resolves at the first tap, click or key after a short grace period. With `stir`, scrolling or moving
+    // the mouse also counts (a screensaver wakes like that; a switched-off Mac doesn't).
+    function untilWake(el, grace, stir) {
         return new Promise((resolve) => {
             const from = Date.now() + grace;
             let moved = 0, lastX = null, lastY = null;
@@ -693,8 +685,10 @@
                 if (moved > 12) done();
             };
             el.addEventListener('pointerdown', done);
-            el.addEventListener('wheel', done, { passive: true });
-            el.addEventListener('pointermove', move);
+            if (stir) {
+                el.addEventListener('wheel', done, { passive: true });
+                el.addEventListener('pointermove', move);
+            }
             onWake = done;
         });
     }
@@ -707,34 +701,37 @@
         if (onWake && !e.repeat) onWake();
     }, true);
 
-    // The face for the start-up screen: pixel Alex from eggs/alex-app.js, or the headshot if it won't load
-    function bootFace(size = 64, cls = 'sys-boot-face') {
-        const make = () => {
-            const c = window.alexApp.face(size);
-            c.className = cls;
-            return c;
-        };
-        const photo = () => {
-            const img = document.createElement('img');
-            img.className = cls;
-            img.src = HEADSHOT;
-            img.alt = '';
-            return img;
-        };
-        if (window.alexApp && window.alexApp.face) return Promise.resolve(make());
-        return new Promise((resolve) => {
-            const script = document.createElement('script');
-            script.src = 'eggs/alex-app.js';
-            script.onload = () => resolve(window.alexApp && window.alexApp.face ? make() : photo());
-            script.onerror = () => resolve(photo());
-            document.head.appendChild(script);
-            setTimeout(() => resolve(photo()), 2500);
-        });
+    // Pixel Alex: the page's headshot shrunk to n pixels across, with fewer colours, cut into a pixel circle.
+    // Shown large with crisp pixels. Made from the photo already on the page, so it costs no download.
+    // `ring` ([r, g, b]) adds a stepped border like the main headshot's, so the photo's dark background
+    // doesn't vanish into a black screen.
+    function pixelAlex(n, cls, ring) {
+        const c = document.createElement('canvas');
+        c.width = c.height = n;
+        c.className = 'sys-px ' + cls;
+        c.setAttribute('aria-hidden', 'true');
+        const x = c.getContext('2d');
+        try {
+            x.imageSmoothingQuality = 'high';
+            x.drawImage(document.querySelector('.headshot img'), 0, 0, n, n);
+            const img = x.getImageData(0, 0, n, n), d = img.data, r = n / 2;
+            for (let i = 0; i < n * n; i++) {
+                const dx = (i % n) + 0.5 - r, dy = Math.floor(i / n) + 0.5 - r;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist > r) d[i * 4 + 3] = 0;
+                else if (ring && dist > r - 1.5) d.set(ring, i * 4);
+                else for (let j = 0; j < 3; j++) d[i * 4 + j] = Math.min(255, Math.round(d[i * 4 + j] / 16) * 16);
+            }
+            x.putImageData(img, 0, 0);
+        } catch (e) { /* photo not ready: an empty square is fine */ }
+        return c;
     }
 
     // Pixel Alex and a progress bar. A restart stalls at 99% for a while; starting up from shut down doesn't.
-    async function boot(el, faceReady, stall) {
-        const face = await faceReady;
+    async function boot(el, stall) {
+        // 64 pixels across, each shown 2× (Alex picked 64 from 40, 48, 64, 72 and 96). The ring matches the main
+        // headshot's border: white at 80% on the light screen, white at 30% on the black one.
+        const face = pixelAlex(64, 'sys-boot-face', document.body.className === 'dark' ? [77, 77, 77] : [249, 249, 249]);
         el.classList.add('is-boot');
         behind(getComputedStyle(el).backgroundColor);
         const bar = document.createElement('div');
@@ -751,7 +748,7 @@
         if (stall) {
             await to(0.7, 1600);
             await to(0.99, 900, 'ease-out');
-            caption.textContent = 'Rebuilding the desktop…';
+            caption.textContent = 'Rebuilding Alex…';
             await wait(1800);
             caption.textContent = '';
             await to(1, 250, 'ease-in');
@@ -799,7 +796,7 @@
             raf = requestAnimationFrame(step);
         }
         await fade(el, true, 700);
-        await untilWake(el, 800);
+        await untilWake(el, 800, true);
         cancelAnimationFrame(raf);
         await closeScreen(el, returnTo, false);
     }
@@ -813,17 +810,16 @@
         }, returnTo);
         if (r === 'cancel') return;
         windowBack();
-        const face = bootFace();
         const el = openScreen('Alex is restarting');
         await fade(el, true, 500);
         win.style.visibility = 'hidden';
         await wait(700);
-        await boot(el, face, true);
+        await boot(el, true);
         await closeScreen(el, returnTo, true);
     }
 
     // Shut Down: the screen fades to a classic grey desktop with a classic "switch off" alert, as on old Macs
-    // that couldn't turn themselves off. Any tap or key starts Alex up again.
+    // that couldn't turn themselves off. A tap, click or key starts Alex up again; moving the mouse doesn't.
     async function shutDown(returnTo) {
         const r = await ask({
             title: 'Are you sure you want to shut down Alex?',
@@ -832,32 +828,30 @@
         }, returnTo);
         if (r === 'cancel') return;
         windowBack();
-        const face = bootFace();
-        const icon = bootFace(32, 'px-face');
-        const el = openScreen('Alex is shut down. Tap or press any key to start up.', 'is-classic');
+        const el = openScreen('Alex is shut down. Tap, click or press any key to start up.', 'is-classic');
         behind('#9a9a9a');
         const safe = document.createElement('div');
         safe.className = 'sys-safe';
         safe.innerHTML = '<div class="sys-safe-inner"><p></p></div>';
         safe.querySelector('p').textContent = 'You may now switch off Alex safely.';
-        icon.then((i) => safe.firstChild.prepend(i));
+        safe.firstChild.prepend(pixelAlex(32, ''));
         const hint = document.createElement('p');
         hint.className = 'sys-hint';
         hint.textContent = matchMedia('(pointer: coarse)').matches
             ? 'Tap to start Alex up again.'
-            : 'Press any key to start Alex up again.';
+            : 'Click or press any key to start Alex up again.';
         el.stage.append(safe, hint);
         await fade(el, true, 1200);
         win.style.visibility = 'hidden';
         const t1 = setTimeout(() => safe.classList.add('is-on'), 800);
         const t2 = setTimeout(() => hint.classList.add('is-on'), 4500);
-        await untilWake(el, 1200);
+        await untilWake(el, 1200, false);
         clearTimeout(t1);
         clearTimeout(t2);
         el.style.transitionDuration = '0s';
         el.stage.replaceChildren();
         el.classList.remove('is-classic');
-        await boot(el, face, false);
+        await boot(el, false);
         await closeScreen(el, returnTo, true);
     }
 

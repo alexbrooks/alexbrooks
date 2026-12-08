@@ -697,8 +697,7 @@
         closeBtn.focus({ preventScroll: true });
     }
 
-    // The face is shared with the Restart egg (eggs/alex-menu.js)
-    window.alexApp = { close: closeWindow, face: makeFace };
+    window.alexApp = { close: closeWindow };
     document.addEventListener('alex:show-window', showWindow);
 
     // ----- The game -----
