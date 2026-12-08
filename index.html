@@ -837,6 +837,15 @@
             color: white;
         }
 
+        .menu-row[aria-disabled="true"] {
+            opacity: 0.4;
+        }
+
+        .menu-row[aria-disabled="true"].is-active {
+            background: none;
+            color: inherit;
+        }
+
         .menu-row[aria-checked="true"]::before {
             content: "✓";
             position: absolute;
@@ -984,6 +993,60 @@
                 transition: none;
             }
         }
+
+        /* ===== Easter eggs: minimise (genie), zoom and the headshot coin ===== */
+        .container .title-bar {
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* Zoom grows the window past the screen edge for a moment; don't let the page scroll sideways */
+        html.win-anim,
+        html.win-anim body {
+            overflow-x: hidden;
+        }
+
+        .headshot {
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .headshot img {
+            -webkit-touch-callout: none;
+            pointer-events: none;
+        }
+
+        /* ===== Easter egg: Search. The 🔍 loads eggs/search.js, which holds the rest of the egg and its styles ===== */
+        .spot-btn {
+            border: none;
+            background: none;
+            color: inherit;
+            font: inherit;
+            height: 20px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .spot-btn:focus-visible {
+            outline: 2px solid rgb(0, 122, 255);
+            outline-offset: -2px;
+        }
+
+        .light .spot-btn.is-open,
+        .dark .spot-btn.is-open {
+            background-color: rgba(0, 122, 255, 0.8);
+            color: white;
+        }
+
+        @media (hover: none) {
+
+            .light .spot-btn:hover:not(.is-open),
+            .dark .spot-btn:hover:not(.is-open) {
+                background-color: transparent;
+                color: inherit;
+            }
+        }
     </style>
     <!-- GoSquared Analytics -->
     <script>
@@ -1016,7 +1079,7 @@
         <div class="menu-item menu-title" data-menu="Window" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false">Window</div>
         <div class="menu-item menu-title" data-menu="Help" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false">Help</div>
         <div class="menu-spacer"></div>
-        <div class="menu-item">🔍</div>
+        <button type="button" class="menu-item spot-btn" aria-label="Search" aria-haspopup="dialog" aria-expanded="false">🔍</button>
         <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode"></button>
     </div>
 
@@ -1026,8 +1089,8 @@
             <div class="title-bar">
                 <div class="window-controls">
                     <button type="button" class="control-btn close-btn" aria-label="Close window"></button>
-                    <div class="control-btn minimize-btn"></div>
-                    <div class="control-btn maximize-btn"></div>
+                    <button type="button" class="control-btn minimize-btn" aria-label="Minimise window"></button>
+                    <button type="button" class="control-btn maximize-btn" aria-label="Zoom window"></button>
                 </div>
                 <div class="window-title">Alex's Personal Site</div>
             </div>
@@ -1364,7 +1427,8 @@
 
             // While a menu or alert is open, Esc and outside clicks belong to that instead
             const root = document.documentElement;
-            const otherEggOpen = () => root.classList.contains('menu-open') || root.classList.contains('alert-open');
+            const otherEggOpen = () => root.classList.contains('menu-open') || root.classList.contains('alert-open') ||
+                root.classList.contains('spot-open');
 
             // Esc closes the panel
             document.addEventListener('keydown', (e) => {
@@ -1378,7 +1442,7 @@
             document.addEventListener('click', (e) => {
                 if (!panel || !panel.open || panel.contains(e.target) || justDragged) return;
                 // Clicks in the menu bar (like on a real Mac) or in a menu or alert leave the panel open
-                if (otherEggOpen() || e.target.closest('.menu-bar, .menu-dropdown, .mac-alert')) return;
+                if (otherEggOpen() || e.target.closest('.menu-bar, .menu-dropdown, .mac-alert, .spotlight')) return;
                 e.preventDefault();
                 e.stopPropagation();
                 panel.close();
@@ -1403,6 +1467,8 @@
                 document.dispatchEvent(new CustomEvent('alex:show-window'));
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             };
+            // Greys out Minimise and Zoom while the window is closed
+            const winGone = () => root.classList.contains('win-closed');
 
             // '-' is a separator. Shortcuts are for show only; they don't override the browser's own.
             const MENUS = {
@@ -1420,12 +1486,17 @@
                     { label: 'Show Hidden Files', key: '⇧⌘.', alert: ['There are no hidden files.', 'Definitely no Easter eggs.'] }
                 ],
                 Window: [
+                    { label: 'Minimise', key: '⌘M', disabled: winGone, action: () => window.alexWin.minimise() },
+                    { label: 'Zoom', disabled: winGone, action: () => window.alexWin.zoom() },
+                    '-',
                     { label: 'Bring All to Front', action: toTop },
                     '-',
                     { label: "Alex's Personal Site", checked: () => true, action: toTop },
                     { label: 'About This Alex', action: () => document.getElementById('about-trigger').click() }
                 ],
                 Help: [
+                    { label: 'Search…', action: () => document.querySelector('.spot-btn').click() },
+                    '-',
                     { label: 'Alex Help', key: '⌘?', alert: ["Help isn't available for Alex."] }
                 ]
             };
@@ -1475,6 +1546,7 @@
                     row.tabIndex = -1;
                     row.setAttribute('role', item.checked ? 'menuitemcheckbox' : 'menuitem');
                     if (item.checked) row.setAttribute('aria-checked', String(item.checked()));
+                    if (item.disabled && item.disabled()) row.setAttribute('aria-disabled', 'true');
                     row.innerHTML = '<span class="menu-label"></span>';
                     row.firstChild.textContent = item.label;
                     if (item.key) {
@@ -1523,7 +1595,7 @@
             // Like a real Mac: the chosen item blinks, then the menu closes and the item runs
             function choose(i, viaKeyboard) {
                 const row = rows[i];
-                if (!row || busy) return;
+                if (!row || busy || row.getAttribute('aria-disabled')) return;
                 busy = true;
                 const item = row.item;
                 const title = current;
@@ -1708,6 +1780,8 @@
             const win = document.querySelector('.container > .window');
             let loading = null;
             win.querySelector('.close-btn').addEventListener('click', () => {
+                // Not while minimise or zoom is mid-animation
+                if (document.documentElement.classList.contains('win-anim')) return;
                 if (window.alexApp) {
                     window.alexApp.close();
                     return;
@@ -1725,6 +1799,282 @@
                     // Couldn't load it (offline?), so bring the window back
                     loading = null;
                     win.classList.remove('is-closing');
+                });
+            });
+        })();
+
+        // Easter eggs: minimise (the window genies into an invisible Dock and straight back out), zoom (it grows,
+        // strains and gives up) and the headshot coin. Nothing runs until a button or the headshot is pressed.
+        (function () {
+            const root = document.documentElement;
+            const win = document.querySelector('.container > .window');
+            const bar = document.querySelector('.menu-bar');
+            if (!win.animate) return;
+            const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const track = (name) => { try { _gs('event', name); } catch (e) { /* analytics unavailable */ } };
+            const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+            // Height of the visible screen (iOS Safari's toolbars come and go)
+            const viewH = () => (window.visualViewport ? visualViewport.height : innerHeight);
+
+            // One window animation at a time, and none while the window is closed
+            function run(fn) {
+                if (root.classList.contains('win-anim') || root.classList.contains('win-closed') ||
+                    win.classList.contains('is-closing')) return;
+                root.classList.add('win-anim');
+                fn().catch(() => { /* interrupted */ }).finally(() => {
+                    root.classList.remove('win-anim');
+                    win.style.transformOrigin = '';
+                });
+            }
+
+            // ----- Minimise -----
+
+            let minimised = 0;
+
+            // The window's outline as a funnel: `top` wide at the top, curving in to `bot` by `neck` px down.
+            // Coordinates are px inside the window, with a margin so its shadow isn't cut off at full size.
+            function funnel(w, h, neck, top, bot) {
+                const m = 40, n = 8, left = [], right = [];
+                for (let i = 0; i < n; i++) {
+                    const t = i / (n - 1), e = t * t * (3 - 2 * t), y = -m + t * (neck + m);
+                    left.push(`${top[0] + (bot[0] - top[0]) * e}px ${y}px`);
+                    right.unshift(`${top[1] + (bot[1] - top[1]) * e}px ${y}px`);
+                }
+                left.push(`${bot[0]}px ${h + m}px`);
+                right.unshift(`${bot[1]}px ${h + m}px`);
+                return `polygon(${left.concat(right).join(',')})`;
+            }
+
+            // Genie into the bottom middle of the screen, where a Dock would be
+            function genie() {
+                const r = win.getBoundingClientRect();
+                const w = r.width, h = r.height;
+                const tx = innerWidth / 2 - r.left;
+                const ty = viewH() - r.top;
+                const neck = Math.max(40, Math.min(h, ty));
+                const full = [-40, w + 40];
+                const near = (half) => [tx - half, tx + half];
+                win.style.transformOrigin = `${tx}px ${ty}px`;
+                return [
+                    { offset: 0, clipPath: funnel(w, h, neck, full, full), transform: 'scale(1, 1)', opacity: 1 },
+                    { offset: 0.35, clipPath: funnel(w, h, neck, full, near(w * 0.12)), transform: 'scale(1, 0.9)', opacity: 1 },
+                    { offset: 0.7, clipPath: funnel(w, h, neck, near(w * 0.3), near(w * 0.05)), transform: 'scale(0.7, 0.35)', opacity: 0.9 },
+                    { offset: 1, clipPath: funnel(w, h, neck, near(w * 0.04), near(2)), transform: 'scale(0.15, 0.02)', opacity: 0 }
+                ];
+            }
+
+            async function minimise() {
+                // Every third time it comes back so hard it shakes the screen
+                const hard = ++minimised % 3 === 0;
+                track(hard ? 'Window minimised (hard)' : 'Window minimised');
+
+                if (reduceMotion()) {
+                    const out = win.animate({ opacity: [1, 0] }, { duration: 150, fill: 'forwards' });
+                    await out.finished;
+                    await wait(400);
+                    out.cancel();
+                    await win.animate({ opacity: [0, 1] }, { duration: 150 }).finished;
+                    return;
+                }
+
+                const frames = genie();
+                const out = win.animate(frames, { duration: 520, easing: 'ease-in', fill: 'forwards' });
+                await out.finished;
+                await wait(hard ? 650 : 450);
+
+                // Straight back out the same way, overshooting a little before it settles
+                const full = frames[0];
+                const back = frames.slice().reverse().map((k) => ({ ...k, offset: (1 - k.offset) * 0.8 }));
+                back.push(
+                    { ...full, offset: 0.9, transform: hard ? 'scale(1.05, 1.12)' : 'scale(1.01, 1.04)' },
+                    { ...full, offset: 1 }
+                );
+                const inn = win.animate(back, {
+                    duration: hard ? 320 : 520,
+                    easing: hard ? 'cubic-bezier(0.2, 0.9, 0.3, 1)' : 'ease-out'
+                });
+                out.cancel();
+                await inn.finished;
+                if (hard) await shake();
+            }
+
+            function shake() {
+                const xs = [0, -16, 13, -10, 8, -5, 3, 0];
+                const k = xs.map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 5 : -4}px)` }));
+                k[k.length - 1].transform = 'none';
+                const opts = { duration: 480, easing: 'ease-out' };
+                bar.animate(k, opts);
+                return document.querySelector('.container').animate(k, opts).finished;
+            }
+
+            // ----- Zoom -----
+
+            async function zoom() {
+                track('Window zoomed');
+                if (reduceMotion()) {
+                    await win.animate({ opacity: [1, 0.6, 1] }, { duration: 300 }).finished;
+                    return;
+                }
+                // Grow from the middle of the part of the window that's on screen
+                const r = win.getBoundingClientRect();
+                const top = Math.max(r.top, bar.getBoundingClientRect().bottom);
+                const bottom = Math.min(r.bottom, viewH());
+                win.style.transformOrigin = `${r.width / 2}px ${(top + bottom) / 2 - r.top}px`;
+                const s = Math.min(1.35, Math.max(1.06, (innerWidth - 16) / r.width));
+                const sc = (v, offset, easing) => ({ offset, transform: `scale(${v})`, easing: easing || 'linear' });
+                await win.animate([
+                    sc(1, 0, 'cubic-bezier(0.2, 0.8, 0.3, 1)'),
+                    sc(s, 0.4),
+                    // Straining to get any bigger…
+                    sc(s * 1.012, 0.46),
+                    sc(s * 0.996, 0.52),
+                    sc(s * 1.008, 0.58),
+                    sc(s, 0.64, 'cubic-bezier(0.5, 0, 0.3, 1)'),
+                    // …then giving up
+                    sc(0.985, 0.9, 'ease-out'),
+                    sc(1, 1)
+                ], { duration: 1500 }).finished;
+            }
+
+            win.querySelector('.minimize-btn').addEventListener('click', () => run(minimise));
+            win.querySelector('.maximize-btn').addEventListener('click', () => run(zoom));
+
+            // Double-clicking the title bar minimises, as on a real Mac. Taps are timed by hand, as iOS has no dblclick.
+            let lastTap = 0;
+            win.querySelector('.title-bar').addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                const now = Date.now();
+                if (now - lastTap < 400) {
+                    lastTap = 0;
+                    run(minimise);
+                } else {
+                    lastTap = now;
+                }
+            });
+
+            // For the Window menu
+            window.alexWin = { minimise: () => run(minimise), zoom: () => run(zoom) };
+
+            // ----- Headshot coin -----
+            // Each tap spins the photo like a coin and it lands the other way round (the back of the coin is
+            // the photo mirrored). Every fifth tap, it sprints off the side of the window and jogs back in.
+
+            const head = document.querySelector('.profile-card .headshot');
+            let flipped = false, taps = 0, spinning = false, flippedOnce = false;
+            const P = 'perspective(800px)';
+            const face = () => (flipped ? 180 : 0);
+
+            async function flip() {
+                if (!flippedOnce) track('Headshot flipped');
+                flippedOnce = true;
+                const a = face();
+                flipped = !flipped;
+                head.style.transform = `${P} rotateY(${face()}deg)`;
+                if (reduceMotion()) {
+                    await head.animate({ opacity: [0.3, 1] }, { duration: 200 }).finished;
+                    return;
+                }
+                const b = a + 900;
+                await head.animate([
+                    { transform: `${P} translateY(0) scale(1) rotateY(${a}deg)` },
+                    { offset: 0.45, transform: `${P} translateY(-26px) scale(1.1) rotateY(${a + 600}deg)` },
+                    { transform: `${P} translateY(0) scale(1) rotateY(${b}deg)` }
+                ], { duration: 850, easing: 'cubic-bezier(0.3, 0.6, 0.35, 1)' }).finished;
+            }
+
+            async function sprint() {
+                track('Headshot sprint');
+                if (reduceMotion()) {
+                    await head.animate({ opacity: [1, 0, 0, 1] }, { duration: 1200 }).finished;
+                    return;
+                }
+                // Runs the way the face looks (the photo looks right; flipped, it looks left)
+                const dir = flipped ? -1 : 1;
+                const f = face();
+                const hr = head.getBoundingClientRect(), wr = win.getBoundingClientRect();
+                const off = dir > 0 ? wr.right - hr.left + 30 : wr.left - hr.right - 30;
+                const from = dir > 0 ? wr.left - hr.right - 30 : wr.right - hr.left + 30;
+                const at = (x, y, lean, s = 1, spin = 0) =>
+                    `${P} translate(${x}px, ${y}px) rotate(${lean * dir}deg) scale(${s}) rotateY(${f + spin}deg)`;
+
+                // Spins faster and faster, then crouches…
+                await head.animate([
+                    { transform: at(0, 0, 0) },
+                    { offset: 0.8, transform: at(0, -10, 0, 1.05, 1440) },
+                    { transform: at(-12 * dir, 4, -8, 0.95, 1440) }
+                ], { duration: 1300, easing: 'cubic-bezier(0.6, 0, 0.8, 0.6)' }).finished;
+
+                // …and is off
+                const dash = head.animate([
+                    { transform: at(-12 * dir, 4, -8, 0.95) },
+                    { transform: at(off, 0, 14) }
+                ], { duration: 420, easing: 'cubic-bezier(0.5, 0, 1, 1)', fill: 'forwards' });
+                await dash.finished;
+                await wait(900);
+
+                // Jogs back in from the other side, completing the lap, bobbing as it goes
+                const k = [], n = 24;
+                for (let i = 0; i <= n; i++) {
+                    const t = i / n, e = 1 - (1 - t) * (1 - t);
+                    k.push({ transform: at(from * (1 - e), -Math.abs(Math.sin(t * Math.PI * 7)) * 10 * (1 - t * 0.6), 5 * (1 - t)) });
+                }
+                const jog = head.animate(k, { duration: 2000 });
+                dash.cancel();
+                await jog.finished;
+            }
+
+            head.addEventListener('click', async () => {
+                if (spinning || root.classList.contains('win-anim')) return;
+                spinning = true;
+                try {
+                    if (++taps % 5 === 0) await sprint();
+                    else await flip();
+                } catch (e) { /* interrupted */ }
+                spinning = false;
+            });
+        })();
+
+        // Easter egg: Search. The 🔍 loads eggs/search.js, which builds the search panel and its results, and
+        // eggs/search-results.js, which holds the joke results, so the page carries none of their weight until then.
+        (function () {
+            const btn = document.querySelector('.spot-btn');
+            let loading = null;
+            const add = (src) => new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+            // The egg and its joke results load side by side. Search still works without the jokes.
+            const load = () => loading || (loading = Promise.all([
+                add('eggs/search.js'),
+                add('eggs/search-results.js').catch(() => { /* no jokes this time */ })
+            ]));
+            // Start loading as soon as a finger or mouse button goes down, so it's often ready by the tap
+            btn.addEventListener('pointerdown', () => { load().catch(() => { loading = null; }); });
+            btn.addEventListener('click', () => {
+                if (window.alexSearch) {
+                    window.alexSearch.toggle();
+                    return;
+                }
+                // iOS only shows the keyboard for a field focused during the tap itself, so a stand-in field
+                // holds it until the egg has loaded and focused the real one. It must not be fully transparent
+                // or iOS treats it as hidden and keeps the keyboard down.
+                const hold = document.createElement('input');
+                hold.setAttribute('aria-label', 'Search');
+                hold.style.cssText = 'position:fixed;top:30px;right:8px;width:2px;height:2px;opacity:0.01;font-size:16px;border:0;padding:0;background:transparent;color:transparent;caret-color:transparent';
+                document.body.appendChild(hold);
+                hold.focus({ preventScroll: true });
+                btn.classList.add('is-open');
+                load().then(() => {
+                    window.alexSearch.open();
+                    hold.remove();
+                }, () => {
+                    // Couldn't load it (offline?)
+                    loading = null;
+                    hold.remove();
+                    btn.classList.remove('is-open');
                 });
             });
         })();
