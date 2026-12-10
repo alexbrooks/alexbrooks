@@ -1500,6 +1500,11 @@
                 ],
                 View: [
                     { label: 'Dark Mode', checked: () => document.body.className === 'dark', action: () => toggleTheme() },
+                    // Only after a restart into AlexOS 26 (eggs/glass.js)
+                    {
+                        label: 'Reduce Transparency', hidden: () => !root.classList.contains('glass'),
+                        checked: () => root.classList.contains('glass-solid'), action: () => window.alexGlass.solid()
+                    },
                     '-',
                     { label: 'Show Hidden Files', key: '⇧⌘.', alert: ['There are no hidden files.', 'Definitely no Easter eggs.'] }
                 ],
@@ -1571,6 +1576,7 @@
                         dropdown.appendChild(sep);
                         return;
                     }
+                    if (item.hidden && item.hidden()) return;
                     const row = document.createElement('button');
                     row.type = 'button';
                     row.className = 'menu-row';

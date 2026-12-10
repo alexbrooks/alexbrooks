@@ -177,16 +177,21 @@
         }
 
         /* Jokes and dates are there to be read, not opened: full text, wrapped, no highlight */
-        .spot-row.is-info {
+        .spot-row.is-info,
+        .spot-row.is-wrap {
             align-items: start;
         }
 
-        .spot-row.is-info .spot-cat {
+        .spot-row.is-info .spot-cat,
+        .spot-row.is-wrap .spot-cat {
             padding-top: 2px;
         }
 
+        /* A date that can be chosen (is-wrap) also shows in full */
         .spot-row.is-info .spot-name,
-        .spot-row.is-info .spot-detail {
+        .spot-row.is-info .spot-detail,
+        .spot-row.is-wrap .spot-name,
+        .spot-row.is-wrap .spot-detail {
             white-space: normal;
             overflow: visible;
             overflow-wrap: anywhere;
@@ -356,10 +361,23 @@
 
     // Dates from the data file as { y, m, d, ... }; m and d are missing for a whole-year entry like "1989"
     let datesCache = null;
-    const dates = () => datesCache || (datesCache = (data().dates || []).map(([when, keys, icon, title, text]) => {
+    const dates = () => datesCache || (datesCache = (data().dates || []).map(([when, keys, icon, title, text, action]) => {
         const [y, m, d] = when.split('-').map(Number);
-        return { y, m, d, keys, icon, title, text };
+        return { y, m, d, keys, icon, title, text, action };
     }));
+
+    // Dates that can be chosen. `alexos` switches to AlexOS 26's glass look (EASTER-EGGS.md #18), or back.
+    const glassOn = () => root.classList.contains('glass');
+    const DATE_ACTIONS = {
+        alexos: () => {
+            const flip = () => window.alexGlass.flip(!glassOn());
+            if (window.alexGlass) return flip();
+            const script = document.createElement('script');
+            script.src = 'eggs/glass.js';
+            script.onload = flip;
+            document.head.appendChild(script);
+        }
+    };
 
     const fmtDate = (e) => (e.m ? `${e.d} ${MONTH_NAMES[e.m - 1]} ${e.y}` : String(e.y));
 
@@ -409,8 +427,12 @@
 
     function dateRow(e, cat) {
         const when = fmtDate(e);
+        // A date with an action can have a second line for glass mode, and says "Click" rather than "Tap" on computers
+        let text = Array.isArray(e.text) ? e.text[glassOn() ? 1 : 0] : e.text;
+        if (e.action && !matchMedia('(pointer: coarse)').matches) text = text.replace(/\bTap\b/, 'Click');
+        const run = e.action && DATE_ACTIONS[e.action];
         return {
-            cat, icon: e.icon, title: e.title, detail: `${when}. ${e.text}`
+            cat, icon: e.icon, title: e.title, detail: `${when}. ${text}`, ...(run ? { run, wrap: true } : {})
         };
     }
 
@@ -562,6 +584,8 @@
             if (!r.run) {
                 row.classList.add('is-info');
                 row.setAttribute('aria-disabled', 'true');
+            } else if (r.wrap) {
+                row.classList.add('is-wrap');
             }
             row.result = r;
             rows.push(row);

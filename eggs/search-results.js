@@ -87,7 +87,8 @@ window.alexSearchData = {
 
     // [date, keywords, icon, title, detail]. Date is YYYY-MM-DD, or just YYYY for a whole year.
     // Found by searching the date ("1 May 1997", "1/5/1997", "1997-05-01"), its year, its keywords, or "today".
-    // Every date here has been checked against a source.
+    // Every date here has been checked against a source. An optional sixth item names an action in eggs/search.js
+    // that runs when the date is chosen; dates without one can't be chosen.
     dates: [
         ['1989', 'taylor swift', '📀', '1989', 'Great album, better year.'],
         ['1989-03-12', 'world wide web, tim berners-lee, berners-lee', '🌐', 'The web is proposed', 'Tim Berners-Lee’s boss wrote “Vague but exciting”. Same, Tim.'],
@@ -165,7 +166,10 @@ window.alexSearchData = {
         ['2022-11-30', 'chatgpt, ai', '🤖', 'ChatGPT launches', 'Alex asked it to finish a side project. It asked for clarification.'],
         ['2023-06-05', 'vision pro, headset', '🥽', 'Vision Pro', 'Alex tried it on. 😅'],
         ['2024-07-04', 'labour, 2024 election', '🌹', 'Labour landslide', 'Things Can Only Get Better: the remix.'],
-        ['2025-06-09', 'liquid glass', '🫧', 'Apple’s Liquid Glass', 'Aqua, but glass. This site was ahead of its time.'],
+        // Can be chosen: switches to AlexOS 26's glass look (EASTER-EGGS.md #18), or back. The second line shows in
+        // glass mode. "Tap" becomes "Click" on computers.
+        ['2025-06-09', 'liquid glass, glass, alexos', '🫧', 'Apple’s Liquid Glass',
+            ['Clearly the future. Tap to see.', 'Installed. Tap to go back to 2007. Hindsight is 20/20.'], 'alexos'],
         ['2026-06-18', 'crofton park by-election, polling day', '🗳️', 'Crofton Park by-election', '4,000 leaflets, 1 very friendly dog, 0 regrets.']
     ],
 

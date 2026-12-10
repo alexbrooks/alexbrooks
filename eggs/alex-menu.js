@@ -728,7 +728,8 @@
     }
 
     // Pixel Alex and a progress bar. A restart stalls at 99% for a while; starting up from shut down doesn't.
-    async function boot(el, stall) {
+    // `upgrade` (a promise) means this restart installs AlexOS 26: the stall waits for it as well.
+    async function boot(el, stall, upgrade) {
         // 64 pixels across, each shown 2× (Alex picked 64 from 40, 48, 64, 72 and 96). The ring matches the main
         // headshot's border: white at 80% on the light screen, white at 30% on the black one.
         const face = pixelAlex(64, 'sys-boot-face', document.body.className === 'dark' ? [77, 77, 77] : [249, 249, 249]);
@@ -749,7 +750,13 @@
             await to(0.7, 1600);
             await to(0.99, 900, 'ease-out');
             caption.textContent = 'Rebuilding Alex…';
-            await wait(1800);
+            if (upgrade) {
+                await wait(1300);
+                caption.textContent = 'Installing AlexOS 26…';
+                await Promise.all([wait(1700), upgrade]);
+            } else {
+                await wait(1800);
+            }
             caption.textContent = '';
             await to(1, 250, 'ease-in');
         } else {
@@ -801,20 +808,43 @@
         await closeScreen(el, returnTo, false);
     }
 
-    // Restart: the screen goes black, pixel Alex starts up (stalling at 99%), and the window comes back
+    // AlexOS 26 (EASTER-EGGS.md #18): eggs/glass.js, loaded during the first restart. Resolves true once it's ready.
+    let glassLoading = null;
+    function loadGlass() {
+        if (window.alexGlass) return Promise.resolve(true);
+        return glassLoading || (glassLoading = new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.src = 'eggs/glass.js';
+            script.onload = () => resolve(true);
+            script.onerror = () => { glassLoading = null; resolve(false); };
+            document.head.appendChild(script);
+        }));
+    }
+
+    // Restart: the screen goes black, pixel Alex starts up (stalling at 99%), and the window comes back.
+    // Each restart switches between the classic look and AlexOS 26's glass one.
     async function restart(returnTo) {
-        const r = await ask({
+        const toGlass = !root.classList.contains('glass');
+        const r = await ask(toGlass ? {
             title: 'Are you sure you want to restart Alex?',
             text: 'Alex will be back shortly. Probably.',
+            ok: 'Restart'
+        } : {
+            title: 'Restart into AlexOS 2007?',
+            text: 'Solid windows. Pinstripes. Peace.',
             ok: 'Restart'
         }, returnTo);
         if (r === 'cancel') return;
         windowBack();
+        const ready = toGlass ? loadGlass() : null;
         const el = openScreen('Alex is restarting');
         await fade(el, true, 500);
         win.style.visibility = 'hidden';
         await wait(700);
-        await boot(el, true);
+        await boot(el, true, ready);
+        if (!toGlass) window.alexGlass.set(false);
+        else if (await ready) window.alexGlass.set(true);
+        track(toGlass ? 'Restart: AlexOS 26' : 'Restart: AlexOS 2007');
         await closeScreen(el, returnTo, true);
     }
 
